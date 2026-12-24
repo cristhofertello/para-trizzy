@@ -1,0 +1,83 @@
+"use strict";
+const $=id=>document.getElementById(id);
+const song=$("song"), music=$("music"), reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+song.volume=.8;
+let resumeAfterVideo=false, activeVideo=null;
+function syncMusic(){
+ const playing=!song.paused;
+ music.setAttribute("aria-pressed",String(playing));
+ music.setAttribute("aria-label",playing?"Pausar canción":"Reproducir canción");
+ $("music-icon").textContent=playing?"⏸":"♫";
+ $("song-button-icon").textContent=playing?"⏸":"▶";
+ $("song-button-label").textContent=playing?"Pausar nuestro fragmento":"Escuchar nuestro fragmento";
+ document.body.classList.toggle("playing",playing);
+}
+async function playSong(){
+ try{await song.play();$("audio-status").textContent="";}catch(e){$("audio-status").textContent="Toca de nuevo para escuchar el fragmento.";}syncMusic();
+}
+function toggleSong(){
+ resumeAfterVideo=false;
+ if(song.paused){if(activeVideo)activeVideo.pause();playSong();}else song.pause();
+}
+music.addEventListener("click",toggleSong);$("song-play").addEventListener("click",toggleSong);
+song.addEventListener("play",syncMusic);song.addEventListener("pause",syncMusic);song.addEventListener("ended",syncMusic);song.addEventListener("error",()=>{$("audio-status").textContent="El audio no pudo cargarse. Puedes volver a intentarlo."});
+$("open-letter").addEventListener("click",()=>{
+ if(activeVideo)activeVideo.pause();playSong();$("carta").scrollIntoView({behavior:reduced?"instant":"smooth"});
+ $("letter").classList.remove("reveal");requestAnimationFrame(()=>$("letter").classList.add("reveal"));
+ hearts(innerWidth/2,innerHeight/2);
+});
+const videos=[...document.querySelectorAll("video")];
+videos.forEach(v=>{
+ v.addEventListener("play",()=>{
+   if(activeVideo&&activeVideo!==v){const old=activeVideo;activeVideo=v;old.pause();}
+   else if(!activeVideo){resumeAfterVideo=!song.paused;activeVideo=v;}
+   song.pause();
+ });
+ function done(){if(activeVideo!==v)return;activeVideo=null;if(resumeAfterVideo){resumeAfterVideo=false;playSong();}}
+ v.addEventListener("pause",done);v.addEventListener("ended",done);
+});
+const photos=window.TRIZZY_PHOTOS;
+const gallery=$("gallery"), showAll=$("more-photos"), dlg=$("lightbox");
+let expanded=false,index=0,lastFocus=null;
+photos.forEach((p,i)=>{
+ const button=document.createElement("button");button.type="button";button.hidden=i>=8;
+ button.setAttribute("aria-label","Abrir recuerdo "+(i+1));
+ const img=document.createElement("img");img.src=p.src;img.alt="Fotografía de un recuerdo compartido";img.loading="lazy";img.decoding="async";
+ if(p.original==="A5BA581F-6EC2-4987-9FEB-48819392799D.jpeg")img.style.objectFit="contain";
+ button.append(img);button.addEventListener("click",()=>openPhoto(i));gallery.append(button);
+});
+showAll.addEventListener("click",()=>{
+ expanded=!expanded;[...gallery.children].forEach((b,i)=>b.hidden=!expanded&&i>=8);
+ showAll.textContent=expanded?"Ver menos recuerdos ↑":"Ver todos los recuerdos ↓";
+ if(!expanded)$("recuerdos").scrollIntoView({behavior:reduced?"instant":"smooth"});
+});
+function setPhoto(i){
+ index=(i+photos.length)%photos.length;
+ $("lightbox-img").src=photos[index].src;$("lightbox-img").alt="Recuerdo "+(index+1);
+ $("lightbox-count").textContent=(index+1)+" de "+photos.length;
+}
+function openPhoto(i){lastFocus=document.activeElement;setPhoto(i);dlg.showModal();$("close-lightbox").focus();}
+$("close-lightbox").addEventListener("click",()=>dlg.close());$("prev").addEventListener("click",()=>setPhoto(index-1));$("next").addEventListener("click",()=>setPhoto(index+1));
+dlg.addEventListener("close",()=>{if(lastFocus)lastFocus.focus()});
+dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
+dlg.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")setPhoto(index-1);if(e.key==="ArrowRight")setPhoto(index+1)});
+let startX=0;dlg.addEventListener("touchstart",e=>{startX=e.changedTouches[0].clientX},{passive:true});dlg.addEventListener("touchend",e=>{let d=e.changedTouches[0].clientX-startX;if(Math.abs(d)>65)setPhoto(index+(d>0?-1:1))},{passive:true});
+const featured=[...document.querySelectorAll(".featured img")];featured.forEach(im=>{im.closest("figure").tabIndex=0;im.closest("figure").role="button";im.closest("figure").setAttribute("aria-label","Ver fotografía");const go=()=>openPhoto(photos.findIndex(p=>p.src===im.getAttribute("src")));im.closest("figure").addEventListener("click",go);im.closest("figure").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}})});
+const lilyNotes=[
+ "Por esa sonrisa que me hace sonreír sin darme cuenta.",
+ "Por tus miradas, que dicen mucho sin decir nada.",
+ "Por las risas y las ocurrencias que hacen especial cualquier momento.",
+ "Por la ternura que encuentro en tus pequeños detalles.",
+ "Por lo bonito que es seguir descubriendo quién eres.",
+ "Por todos los recuerdos que todavía nos quedan por crear."
+];
+const flowerArea=$("flowers");
+lilyNotes.forEach((message,i)=>{
+ const b=document.createElement("button");b.type="button";b.className="flower-btn";b.setAttribute("aria-pressed","false");b.setAttribute("aria-label","Abrir mensaje del lirio "+(i+1));
+ const f=document.createElement("span");f.className="flower-shape";f.setAttribute("aria-hidden","true");for(let j=0;j<6;j++)f.append(document.createElement("i"));f.append(document.createElement("b"));b.append(f);flowerArea.append(b);
+ b.addEventListener("click",()=>{[...flowerArea.children].forEach(el=>el.setAttribute("aria-pressed",String(el===b)));$("flower-message").textContent=message;const r=b.getBoundingClientRect();hearts(r.x+r.width/2,r.y+r.height/2,8)});
+});
+function hearts(x,y,count=18){if(reduced)return;for(let i=0;i<count;i++){const s=document.createElement("span");s.className="heart-particle";s.textContent=i%3?"♡":"♥";s.style.left=x+"px";s.style.top=y+"px";s.style.setProperty("--dx",(Math.random()*220-110)+"px");s.style.setProperty("--spin",(Math.random()*110-55)+"deg");s.style.animationDelay=(i*.025)+"s";$("petals").append(s);setTimeout(()=>s.remove(),2600)}}
+function petal(){if(reduced||document.hidden)return;const p=document.createElement("i");p.className="petal";p.style.left=Math.random()*100+"%";p.style.animationDuration=9+Math.random()*8+"s";p.style.scale=.5+Math.random()*.7;$("petals").append(p);p.addEventListener("animationend",()=>p.remove(),{once:true});}
+if(!reduced){for(let i=0;i<6;i++)setTimeout(petal,i*400);setInterval(petal,3000);}
+$("surprise").addEventListener("click",e=>{const message=$("last-message");message.hidden=false;const r=e.currentTarget.getBoundingClientRect();hearts(r.x+r.width/2,r.y+r.height/2,35);e.currentTarget.textContent="Feliz Navidad ♡";message.scrollIntoView({behavior:reduced?"instant":"smooth",block:"center"});});
