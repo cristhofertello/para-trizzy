@@ -6,7 +6,7 @@ Descomprime el proyecto y abre `index.html` en Chrome, Safari o Firefox. Tambié
 
 ## Contenido
 - Carta, álbum de fotografías, videos, seis lirios interactivos y un detalle final.
-- El fragmento de Aquel Nap ZzZ de Rauw Alejandro se extrajo del video que Cristhofer proporcionó específicamente para ese fin. El fragmento dura unos 11 segundos y se reproduce una vez al pulsar su botón. La canción de bienvenida procede del MP3 proporcionado por Cristhofer e intenta iniciarse al abrir la portada; si el navegador bloquea el audio automático, se puede activar con un toque. Al pulsar **Abre tu regalo**, la música continúa durante la carta; si el navegador bloqueó el inicio automático, ese toque (o el primer toque normal en la página) solicita la reproducción. El reproductor nativo del navegador está visible como alternativa.
+- La canción completa procede del MP3 proporcionado por Cristhofer. Se inicia al pulsar **Abre tu regalo** o el botón de música de la cabecera, con el reproductor nativo oculto. El fragmento original de 11 segundos se reproduce una sola vez, pausa la canción completa y la reanuda desde la misma posición al terminar o detenerlo, si ya estaba sonando. Si el navegador impide la reanudación, se puede tocar el botón de música de la cabecera.
 - Los videos conservan su audio original. Al reproducir uno, se detiene la música sin reanudación automática para no superponerse.
 - Las fotografías tienen ajustes visuales suaves mediante CSS y se exportaron en tamaño web sin alterar facciones. Se omitieron duplicados idénticos.
 - Diseño adaptable, navegación por teclado, preferencia de movimiento reducido y medios locales.

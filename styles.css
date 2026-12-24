@@ -17,5 +17,5 @@ dialog{border:0;padding:0;max-width:100%;width:100%;height:100%;max-height:100%;
 img[src*="foto-06."],img[src*="foto-07."],img[src*="foto-08."],img[src*="foto-11."],img[src*="foto-12."],img[src*="foto-13."],img[src*="foto-14."],img[src*="foto-15."],img[src*="foto-16."],img[src*="foto-17."],img[src*="foto-18."],img[src*="foto-19."],img[src*="foto-20."],img[src*="foto-21."],img[src*="foto-22."],img[src*="foto-23."],img[src*="foto-24."],img[src*="foto-25."],img[src*="foto-26."] {filter:brightness(1.24) contrast(1.035) saturate(1.04)}
 .featured figure:nth-child(3) img{object-position:50% 56%}.featured figure[role=button]{cursor:pointer}
 
-/* Native player: a reliable, directly operable fallback for Safari. */
-.welcome-player{max-width:300px;margin-top:14px}.welcome-player audio{display:block;width:100%;height:40px}.welcome-hint{font-size:12px;color:var(--muted);line-height:1.4;margin-top:5px}.welcome-hint[hidden]{display:none}@media(max-width:760px){.welcome-player{margin:14px auto 0;width:min(100%,280px)}}
+/* Only show an audio status if playback needs attention. */
+.welcome-hint{font-size:12px;color:var(--muted);line-height:1.4;margin-top:8px}.welcome-hint[hidden]{display:none}
