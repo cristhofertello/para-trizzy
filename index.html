@@ -7,16 +7,17 @@
 <meta name="theme-color" content="#f9e5e9">
 <title>Para Trizzy ♡</title>
 <link rel="stylesheet" href="styles.css">
-<script src="recuerdos.js" defer></script><script src="app.js" defer></script>
+<script src="recuerdos.js" defer></script><script src="app.js?v=2" defer></script>
 </head>
 <body>
 <a class="skip" href="#carta">Saltar a la carta</a>
 <div id="petals" aria-hidden="true"></div>
-<audio id="song" src="media/aquel-nap.m4a" preload="metadata" loop></audio>
+<audio id="intro-song" src="bienvenida.m4a" preload="auto"></audio>
+<audio id="song" src="media/aquel-nap.m4a" preload="metadata"></audio>
 <header class="topbar">
   <a href="#inicio" class="wordmark">C <span>♡</span> T</a>
   <nav aria-label="Navegación"><a href="#carta">Carta</a><a href="#recuerdos">Recuerdos</a><a href="#momentos">Videos</a></nav>
-  <button class="music" id="music" type="button" aria-label="Reproducir canción" aria-pressed="false"><span id="music-icon">♫</span><span id="music-label">Nuestra canción</span></button>
+  <button class="music" id="music" type="button" aria-label="Reproducir música de bienvenida" aria-pressed="false"><span id="music-icon">♫</span><span id="music-label">Música de bienvenida</span></button>
 </header>
 <main id="inicio">
 <section class="hero">
@@ -26,6 +27,7 @@
     <h1>Para ti,<br><em>Trizzy.</em></h1>
     <p class="hero-line">Hay personas que hacen que la vida se sienta un poquito más bonita. Tú eres una de ellas.</p>
     <button id="open-letter" class="primary" type="button">Abre tu regalo <span>♡</span></button>
+    <p id="intro-hint" class="tiny" hidden><button id="intro-enable" type="button" style="border:0;background:none;color:var(--rose);padding:8px 0;text-decoration:underline;font-size:inherit">♫ Toca para escuchar la música de bienvenida</button></p>
     <p class="tiny">Hecho con mucho cariño, por Cristhofer.</p>
   </div>
   <div class="hero-art">

@@ -1,41 +1,95 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const song=$("song"), music=$("music"), reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-song.volume=.8;
-let resumeAfterVideo=false, activeVideo=null;
+const intro=$("intro-song"), song=$("song"), music=$("music");
+const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const hint=$("intro-hint"), audioStatus=$("audio-status");
+intro.volume=.8; song.volume=.8;
+let activeVideo=null, introWanted=false, fragmentWanted=false;
+let introRequest=0, fragmentRequest=0;
 function syncMusic(){
- const playing=!song.paused;
- music.setAttribute("aria-pressed",String(playing));
- music.setAttribute("aria-label",playing?"Pausar canción":"Reproducir canción");
- $("music-icon").textContent=playing?"⏸":"♫";
- $("song-button-icon").textContent=playing?"⏸":"▶";
- $("song-button-label").textContent=playing?"Pausar nuestro fragmento":"Escuchar nuestro fragmento";
- document.body.classList.toggle("playing",playing);
+ const welcomePlaying=!intro.paused&&!intro.ended;
+ const fragmentPlaying=!song.paused&&!song.ended;
+ music.setAttribute("aria-pressed",String(welcomePlaying));
+ music.setAttribute("aria-label",welcomePlaying?"Pausar música de bienvenida":"Reproducir música de bienvenida");
+ $("music-icon").textContent=welcomePlaying?"⏸":"♫";
+ $("music-label").textContent=welcomePlaying?"Pausar música":hint.hidden?"Música de bienvenida":"Activar música";
+ $("song-play").setAttribute("aria-pressed",String(fragmentPlaying));
+ $("song-button-icon").textContent=fragmentPlaying?"⏸":"▶";
+ $("song-button-label").textContent=fragmentPlaying?"Pausar nuestro fragmento":"Escuchar nuestro fragmento";
+ document.body.classList.toggle("playing",fragmentPlaying);
 }
-async function playSong(){
- try{await song.play();$("audio-status").textContent="";}catch(e){$("audio-status").textContent="Toca de nuevo para escuchar el fragmento.";}syncMusic();
+function stopIntro(reset=true){
+ introWanted=false; ++introRequest;
+ intro.pause(); if(reset)intro.currentTime=0;
+ hint.hidden=true; syncMusic();
 }
-function toggleSong(){
- resumeAfterVideo=false;
- if(song.paused){if(activeVideo)activeVideo.pause();playSong();}else song.pause();
+function stopFragment(reset=true){
+ fragmentWanted=false; ++fragmentRequest;
+ song.pause(); if(reset)song.currentTime=0;
+ audioStatus.textContent=""; syncMusic();
 }
-music.addEventListener("click",toggleSong);$("song-play").addEventListener("click",toggleSong);
-song.addEventListener("play",syncMusic);song.addEventListener("pause",syncMusic);song.addEventListener("ended",syncMusic);song.addEventListener("error",()=>{$("audio-status").textContent="El audio no pudo cargarse. Puedes volver a intentarlo."});
+function pauseVideos(){document.querySelectorAll("video").forEach(v=>{if(!v.paused)v.pause()}); activeVideo=null;}
+async function playIntro(){
+ stopFragment(); pauseVideos();
+ introWanted=true; const request=++introRequest;
+ try{
+   await intro.play();
+   if(request!==introRequest)return;
+   hint.hidden=true;
+ }catch(e){
+   if(request!==introRequest)return;
+   introWanted=false; hint.hidden=false;
+ }
+ syncMusic();
+}
+async function playFragment(){
+ stopIntro();pauseVideos();fragmentWanted=true;const request=++fragmentRequest;
+ try{
+   await song.play();
+   if(request!==fragmentRequest)return;
+   audioStatus.textContent="";
+ }catch(e){
+   if(request!==fragmentRequest)return;
+   fragmentWanted=false;audioStatus.textContent="Toca de nuevo para escuchar el fragmento.";
+ }
+ syncMusic();
+}
+music.addEventListener("click",()=>{if(introWanted||!intro.paused)stopIntro(false);else playIntro();});
+$("intro-enable").addEventListener("click",playIntro);
+$("song-play").addEventListener("click",()=>{
+ if(fragmentWanted||!song.paused){stopFragment(false);return;}
+ // A completed excerpt always starts from the beginning on the next tap.
+ if(song.ended)song.currentTime=0;
+ playFragment();
+});
+intro.addEventListener("play",()=>{if(!introWanted){intro.pause();return;}hint.hidden=true;syncMusic();});
+intro.addEventListener("pause",syncMusic);
+intro.addEventListener("ended",()=>{stopIntro();});
+intro.addEventListener("error",()=>{if(introWanted){introWanted=false;hint.hidden=false;syncMusic();}});
+song.addEventListener("play",()=>{if(!fragmentWanted){song.pause();return;}syncMusic();});
+song.addEventListener("pause",syncMusic);
+song.addEventListener("ended",()=>{stopFragment();});
+song.addEventListener("error",()=>{if(fragmentWanted){fragmentWanted=false;audioStatus.textContent="El audio no pudo cargarse. Puedes volver a intentarlo.";syncMusic();}});
+function silence(){stopIntro();stopFragment();pauseVideos();}
 $("open-letter").addEventListener("click",()=>{
- if(activeVideo)activeVideo.pause();playSong();$("carta").scrollIntoView({behavior:reduced?"instant":"smooth"});
+ silence(); $("carta").scrollIntoView({behavior:reduced?"instant":"smooth"});
  $("letter").classList.remove("reveal");requestAnimationFrame(()=>$("letter").classList.add("reveal"));
  hearts(innerWidth/2,innerHeight/2);
 });
-const videos=[...document.querySelectorAll("video")];
-videos.forEach(v=>{
+document.querySelectorAll('a[href="#carta"]').forEach(a=>a.addEventListener("click",silence));
+window.addEventListener("hashchange",()=>{if(location.hash==="#carta")silence();});
+document.querySelectorAll("video").forEach(v=>{
  v.addEventListener("play",()=>{
-   if(activeVideo&&activeVideo!==v){const old=activeVideo;activeVideo=v;old.pause();}
-   else if(!activeVideo){resumeAfterVideo=!song.paused;activeVideo=v;}
-   song.pause();
+   stopIntro();stopFragment();
+   if(activeVideo&&activeVideo!==v)activeVideo.pause();
+   activeVideo=v;
  });
- function done(){if(activeVideo!==v)return;activeVideo=null;if(resumeAfterVideo){resumeAfterVideo=false;playSong();}}
+ const done=()=>{if(activeVideo===v)activeVideo=null;};
  v.addEventListener("pause",done);v.addEventListener("ended",done);
 });
+syncMusic();
+// Browsers that allow audible autoplay start immediately; others show a single-tap fallback.
+if(!location.hash||location.hash==="#inicio")playIntro();
 const photos=window.TRIZZY_PHOTOS;
 const gallery=$("gallery"), showAll=$("more-photos"), dlg=$("lightbox");
 let expanded=false,index=0,lastFocus=null;

@@ -6,13 +6,13 @@ Descomprime el proyecto y abre `index.html` en Chrome, Safari o Firefox. Tambié
 
 ## Contenido
 - Carta, álbum de fotografías, videos, seis lirios interactivos y un detalle final.
-- El fragmento de Aquel Nap ZzZ de Rauw Alejandro se extrajo del video que Cristhofer proporcionó específicamente para ese fin. El audio se inicia al pulsar **Abre tu regalo** o el botón de música; no se fuerza el autoplay de los navegadores móviles.
-- Los videos conservan su audio original. Al reproducir uno, la canción se pausa para no superponerse.
+- El fragmento de Aquel Nap ZzZ de Rauw Alejandro se extrajo del video que Cristhofer proporcionó específicamente para ese fin. El fragmento dura unos 11 segundos y se reproduce una vez al pulsar su botón. La canción de bienvenida procede del MP3 proporcionado por Cristhofer e intenta iniciarse al abrir la portada; si el navegador bloquea el audio automático, se puede activar con un toque. Al pulsar **Abre tu regalo** se detiene todo audio antes de mostrar la carta.
+- Los videos conservan su audio original. Al reproducir uno, se detiene la música sin reanudación automática para no superponerse.
 - Las fotografías tienen ajustes visuales suaves mediante CSS y se exportaron en tamaño web sin alterar facciones. Se omitieron duplicados idénticos.
 - Diseño adaptable, navegación por teclado, preferencia de movimiento reducido y medios locales.
 
 ## Privacidad
-Este proyecto contiene fotografías y videos personales. Mantener el repositorio privado y no publicarlo bajo una URL pública sin autorización. La etiqueta noindex solicita a buscadores no indexar la página, pero **no** protege el acceso. Para compartirla con Trizzy, usar un alojamiento con control de acceso o un envío directo de los archivos.
+Este proyecto contiene fotografías y videos personales. El repositorio y GitHub Pages son públicos por autorización de Cristhofer. La etiqueta noindex solicita a buscadores no indexar la página, pero **no** protege el acceso. Para compartirla con Trizzy, usar un alojamiento con control de acceso o un envío directo de los archivos.
 
 ## Archivos
 - index.html: contenido
@@ -20,3 +20,4 @@ Este proyecto contiene fotografías y videos personales. Mantener el repositorio
 - app.js: interacciones
 - recuerdos.js: listado de fotografías
 - media/: fotos, videos y fragmento de audio
+- bienvenida.m4a: canción de bienvenida
