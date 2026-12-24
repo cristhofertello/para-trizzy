@@ -3,91 +3,104 @@ const $=id=>document.getElementById(id);
 const intro=$("intro-song"), song=$("song"), music=$("music");
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const hint=$("intro-hint"), audioStatus=$("audio-status");
-intro.volume=.8; song.volume=.8;
-let activeVideo=null, introWanted=false, fragmentWanted=false;
+let activeVideo=null, welcomeNeedsGesture=true;
 let introRequest=0, fragmentRequest=0;
-// Autoplay is only retried on a genuine user gesture until it succeeds or is deliberately stopped.
-let welcomeNeedsGesture=true;
+const mediaControls="#music, #intro-song, #welcome-player, #song-play, video, .videos";
 function syncMusic(){
  const welcomePlaying=!intro.paused&&!intro.ended;
  const fragmentPlaying=!song.paused&&!song.ended;
  music.setAttribute("aria-pressed",String(welcomePlaying));
  music.setAttribute("aria-label",welcomePlaying?"Pausar música de bienvenida":"Reproducir música de bienvenida");
  $("music-icon").textContent=welcomePlaying?"⏸":"♫";
- $("music-label").textContent=welcomePlaying?"Pausar música":hint.hidden?"Música de bienvenida":"Activar música";
+ $("music-label").textContent=welcomePlaying?"Pausar música":"Música de bienvenida";
  $("song-play").setAttribute("aria-pressed",String(fragmentPlaying));
  $("song-button-icon").textContent=fragmentPlaying?"⏸":"▶";
  $("song-button-label").textContent=fragmentPlaying?"Pausar nuestro fragmento":"Escuchar nuestro fragmento";
  document.body.classList.toggle("playing",fragmentPlaying);
 }
+function resetMedia(a){try{if(a.readyState>0)a.currentTime=0;}catch(e){}}
 function stopIntro(reset=true){
- introWanted=false; welcomeNeedsGesture=false; ++introRequest;
- intro.pause(); if(reset)intro.currentTime=0;
+ welcomeNeedsGesture=false; ++introRequest;
+ intro.pause(); if(reset)resetMedia(intro);
  hint.hidden=true; syncMusic();
 }
 function stopFragment(reset=true){
- fragmentWanted=false; ++fragmentRequest;
- song.pause(); if(reset)song.currentTime=0;
+ ++fragmentRequest; song.pause(); if(reset)resetMedia(song);
  audioStatus.textContent=""; syncMusic();
 }
-function pauseVideos(){document.querySelectorAll("video").forEach(v=>{if(!v.paused)v.pause()}); activeVideo=null;}
-async function playIntro(){
- stopFragment(); pauseVideos();
- introWanted=true; const request=++introRequest;
- try{
-   await intro.play();
-   if(request!==introRequest)return;
-   welcomeNeedsGesture=false; hint.hidden=true;
- }catch(e){
-   if(request!==introRequest)return;
-   introWanted=false; welcomeNeedsGesture=true; hint.hidden=false;
- }
- syncMusic();
+function pauseVideos(){document.querySelectorAll("video").forEach(v=>{if(!v.paused)v.pause()});activeVideo=null;}
+function welcomeStarted(){
+ welcomeNeedsGesture=false; hint.hidden=true; syncMusic();
 }
-async function playFragment(){
- stopIntro();pauseVideos();fragmentWanted=true;const request=++fragmentRequest;
- try{
-   await song.play();
-   if(request!==fragmentRequest)return;
-   audioStatus.textContent="";
- }catch(e){
-   if(request!==fragmentRequest)return;
-   fragmentWanted=false;audioStatus.textContent="Toca de nuevo para escuchar el fragmento.";
- }
- syncMusic();
+function welcomeFailed(e,request){
+ if(request!==introRequest)return;
+ hint.textContent=e&&e.name==="NotAllowedError"?"♫ Toca el play o abre tu regalo para escuchar.":"♫ Toca el play del reproductor para volver a intentar.";
+ hint.hidden=false; syncMusic();
 }
-music.addEventListener("click",()=>{if(!welcomeNeedsGesture&&(introWanted||!intro.paused))stopIntro(false);else playIntro();});
-$("intro-enable").addEventListener("click",playIntro);
+function playIntro(){
+ // Keep this direct native play() call at the very beginning of a touch/click handler.
+ // It must not wait for another event, fetch, timer, or any other media operation on iOS.
+ const request=++introRequest;
+ try{
+   const result=intro.play();
+   if(result&&typeof result.then==="function"){
+     result.then(()=>{if(request===introRequest)welcomeStarted();},
+                 e=>welcomeFailed(e,request));
+   }
+ }catch(e){welcomeFailed(e,request);}
+}
+function playFragment(){
+ stopIntro(); pauseVideos();
+ const request=++fragmentRequest;
+ try{
+   const result=song.play();
+   if(result&&typeof result.then==="function"){
+     result.then(()=>{if(request===fragmentRequest){audioStatus.textContent="";syncMusic();}},
+                 e=>{if(request===fragmentRequest){audioStatus.textContent="Toca de nuevo para escuchar el fragmento.";syncMusic();}});
+   }
+ }catch(e){audioStatus.textContent="Toca de nuevo para escuchar el fragmento.";syncMusic();}
+}
+music.addEventListener("click",()=>{if(!intro.paused&&!welcomeNeedsGesture)stopIntro(false);else playIntro();});
 $("song-play").addEventListener("click",()=>{
- if(fragmentWanted||!song.paused){stopFragment(false);return;}
- // A completed excerpt always starts from the beginning on the next tap.
- if(song.ended)song.currentTime=0;
+ if(!song.paused&&!song.ended){stopFragment(false);return;}
+ if(song.ended)resetMedia(song);
  playFragment();
 });
-intro.addEventListener("play",()=>{if(!introWanted){intro.pause();return;}hint.hidden=true;syncMusic();});
+// Native controls (including Safari's Play button) are accepted without depending on JS intent flags.
+intro.addEventListener("play",()=>{stopFragment();pauseVideos();syncMusic();});
+intro.addEventListener("playing",welcomeStarted);
 intro.addEventListener("pause",syncMusic);
 intro.addEventListener("ended",()=>{stopIntro();});
-intro.addEventListener("error",()=>{if(introWanted){introWanted=false;hint.hidden=false;syncMusic();}});
-song.addEventListener("play",()=>{if(!fragmentWanted){song.pause();return;}syncMusic();});
+intro.addEventListener("error",()=>{
+ hint.textContent="No se pudo cargar la música. Vuelve a tocar el play o recarga la página.";
+ hint.hidden=false; syncMusic();
+});
+song.addEventListener("play",syncMusic);
 song.addEventListener("pause",syncMusic);
 song.addEventListener("ended",()=>{stopFragment();});
-song.addEventListener("error",()=>{if(fragmentWanted){fragmentWanted=false;audioStatus.textContent="El audio no pudo cargarse. Puedes volver a intentarlo.";syncMusic();}});
-function startWelcomeOnGesture(){
- // Call play() synchronously within the gesture; iOS does not allow delayed audible autoplay.
- // Do not restart after the visitor deliberately paused or changed to the excerpt/videos.
- if(welcomeNeedsGesture)playIntro();
-}
+song.addEventListener("error",()=>{audioStatus.textContent="El audio no pudo cargarse. Puedes volver a intentarlo.";syncMusic();});
+function startWelcomeOnGesture(){if(welcomeNeedsGesture)playIntro();}
 $("open-letter").addEventListener("click",()=>{
  startWelcomeOnGesture(); $("carta").scrollIntoView({behavior:reduced?"instant":"smooth"});
  $("letter").classList.remove("reveal");requestAnimationFrame(()=>$("letter").classList.add("reveal"));
  hearts(innerWidth/2,innerHeight/2);
 });
-// Any first ordinary tap can unlock the welcome track. Dedicated media controls
-// keep their own behavior, and the gift button unlocks playback itself.
-document.addEventListener("click",e=>{
- if(e.target.closest("#open-letter, #music, #intro-enable, #song-play, video, .videos"))return;
+// Use touchend as well as click: Safari may require a touch gesture before scrolling.
+// A single finger tap, not a swipe, is used; dedicated controls keep their own behavior.
+let touchStart=null;
+document.addEventListener("touchstart",e=>{
+ const t=e.changedTouches[0];touchStart=t&&e.touches.length===1?{x:t.clientX,y:t.clientY}:null;
+},{passive:true,capture:true});
+document.addEventListener("touchend",e=>{
+ const t=e.changedTouches[0],start=touchStart;touchStart=null;
+ if(!start||!t||Math.hypot(t.clientX-start.x,t.clientY-start.y)>16)return;
+ if(e.target.closest&&e.target.closest(mediaControls))return;
  startWelcomeOnGesture();
-}, {capture:true});
+},{passive:true,capture:true});
+document.addEventListener("click",e=>{
+ if(e.target.closest&&e.target.closest(mediaControls+", #open-letter"))return;
+ startWelcomeOnGesture();
+},{capture:true});
 document.querySelectorAll("video").forEach(v=>{
  v.addEventListener("play",()=>{
    stopIntro();stopFragment();
@@ -98,8 +111,9 @@ document.querySelectorAll("video").forEach(v=>{
  v.addEventListener("pause",done);v.addEventListener("ended",done);
 });
 syncMusic();
-// Browsers that allow audible autoplay start immediately; others show a single-tap fallback.
-playIntro();
+// HTML autoplay and an immediate attempt cover browsers that permit it.
+// If blocked, the native player and the first trusted tap remain available.
+if(intro.paused)playIntro();else if(intro.currentTime>0)welcomeStarted();
 const photos=window.TRIZZY_PHOTOS;
 const gallery=$("gallery"), showAll=$("more-photos"), dlg=$("lightbox");
 let expanded=false,index=0,lastFocus=null;

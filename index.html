@@ -6,13 +6,12 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#f9e5e9">
 <title>Para Trizzy ♡</title>
-<link rel="stylesheet" href="styles.css">
-<script src="recuerdos.js" defer></script><script src="app.js?v=3" defer></script>
+<link rel="stylesheet" href="styles.css?v=4">
+<script src="recuerdos.js" defer></script><script src="app.js?v=4" defer></script>
 </head>
 <body>
 <a class="skip" href="#carta">Saltar a la carta</a>
 <div id="petals" aria-hidden="true"></div>
-<audio id="intro-song" src="bienvenida.m4a" preload="auto"></audio>
 <audio id="song" src="media/aquel-nap.m4a" preload="metadata"></audio>
 <header class="topbar">
   <a href="#inicio" class="wordmark">C <span>♡</span> T</a>
@@ -27,7 +26,10 @@
     <h1>Para ti,<br><em>Trizzy.</em></h1>
     <p class="hero-line">Hay personas que hacen que la vida se sienta un poquito más bonita. Tú eres una de ellas.</p>
     <button id="open-letter" class="primary" type="button">Abre tu regalo <span>♡</span></button>
-    <p id="intro-hint" class="tiny" hidden><button id="intro-enable" type="button" style="border:0;background:none;color:var(--rose);padding:8px 0;text-decoration:underline;font-size:inherit">♫ Toca para escuchar la música de bienvenida</button></p>
+    <div id="welcome-player" class="welcome-player">
+      <audio id="intro-song" controls autoplay playsinline preload="metadata" aria-label="Música de bienvenida"><source src="bienvenida-v4.mp3" type="audio/mpeg"><source src="bienvenida.m4a" type="audio/mp4"></audio>
+      <p id="intro-hint" aria-live="polite" class="welcome-hint" hidden>♫ Si no empieza, toca el play del reproductor.</p>
+    </div>
     <p class="tiny">Hecho con mucho cariño, por Cristhofer.</p>
   </div>
   <div class="hero-art">
