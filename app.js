@@ -6,6 +6,8 @@ const hint=$("intro-hint"), audioStatus=$("audio-status");
 intro.volume=.8; song.volume=.8;
 let activeVideo=null, introWanted=false, fragmentWanted=false;
 let introRequest=0, fragmentRequest=0;
+// Autoplay is only retried on a genuine user gesture until it succeeds or is deliberately stopped.
+let welcomeNeedsGesture=true;
 function syncMusic(){
  const welcomePlaying=!intro.paused&&!intro.ended;
  const fragmentPlaying=!song.paused&&!song.ended;
@@ -19,7 +21,7 @@ function syncMusic(){
  document.body.classList.toggle("playing",fragmentPlaying);
 }
 function stopIntro(reset=true){
- introWanted=false; ++introRequest;
+ introWanted=false; welcomeNeedsGesture=false; ++introRequest;
  intro.pause(); if(reset)intro.currentTime=0;
  hint.hidden=true; syncMusic();
 }
@@ -35,10 +37,10 @@ async function playIntro(){
  try{
    await intro.play();
    if(request!==introRequest)return;
-   hint.hidden=true;
+   welcomeNeedsGesture=false; hint.hidden=true;
  }catch(e){
    if(request!==introRequest)return;
-   introWanted=false; hint.hidden=false;
+   introWanted=false; welcomeNeedsGesture=true; hint.hidden=false;
  }
  syncMusic();
 }
@@ -54,7 +56,7 @@ async function playFragment(){
  }
  syncMusic();
 }
-music.addEventListener("click",()=>{if(introWanted||!intro.paused)stopIntro(false);else playIntro();});
+music.addEventListener("click",()=>{if(!welcomeNeedsGesture&&(introWanted||!intro.paused))stopIntro(false);else playIntro();});
 $("intro-enable").addEventListener("click",playIntro);
 $("song-play").addEventListener("click",()=>{
  if(fragmentWanted||!song.paused){stopFragment(false);return;}
@@ -70,14 +72,22 @@ song.addEventListener("play",()=>{if(!fragmentWanted){song.pause();return;}syncM
 song.addEventListener("pause",syncMusic);
 song.addEventListener("ended",()=>{stopFragment();});
 song.addEventListener("error",()=>{if(fragmentWanted){fragmentWanted=false;audioStatus.textContent="El audio no pudo cargarse. Puedes volver a intentarlo.";syncMusic();}});
-function silence(){stopIntro();stopFragment();pauseVideos();}
+function startWelcomeOnGesture(){
+ // Call play() synchronously within the gesture; iOS does not allow delayed audible autoplay.
+ // Do not restart after the visitor deliberately paused or changed to the excerpt/videos.
+ if(welcomeNeedsGesture)playIntro();
+}
 $("open-letter").addEventListener("click",()=>{
- silence(); $("carta").scrollIntoView({behavior:reduced?"instant":"smooth"});
+ startWelcomeOnGesture(); $("carta").scrollIntoView({behavior:reduced?"instant":"smooth"});
  $("letter").classList.remove("reveal");requestAnimationFrame(()=>$("letter").classList.add("reveal"));
  hearts(innerWidth/2,innerHeight/2);
 });
-document.querySelectorAll('a[href="#carta"]').forEach(a=>a.addEventListener("click",silence));
-window.addEventListener("hashchange",()=>{if(location.hash==="#carta")silence();});
+// Any first ordinary tap can unlock the welcome track. Dedicated media controls
+// keep their own behavior, and the gift button unlocks playback itself.
+document.addEventListener("click",e=>{
+ if(e.target.closest("#open-letter, #music, #intro-enable, #song-play, video, .videos"))return;
+ startWelcomeOnGesture();
+}, {capture:true});
 document.querySelectorAll("video").forEach(v=>{
  v.addEventListener("play",()=>{
    stopIntro();stopFragment();
@@ -89,7 +99,7 @@ document.querySelectorAll("video").forEach(v=>{
 });
 syncMusic();
 // Browsers that allow audible autoplay start immediately; others show a single-tap fallback.
-if(!location.hash||location.hash==="#inicio")playIntro();
+playIntro();
 const photos=window.TRIZZY_PHOTOS;
 const gallery=$("gallery"), showAll=$("more-photos"), dlg=$("lightbox");
 let expanded=false,index=0,lastFocus=null;
